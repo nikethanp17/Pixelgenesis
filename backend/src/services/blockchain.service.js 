@@ -1,0 +1,93 @@
+const { ethers } = require('ethers');
+const crypto = require('crypto');
+
+class BlockchainService {
+  constructor() {
+    this.provider = new ethers.JsonRpcProvider(
+      process.env.BLOCKCHAIN_RPC || "http://localhost:8545"
+    );
+    this.contractAddress = process.env.CONTRACT_ADDRESS;
+    this.contract = null;
+    this.initContract();
+  }
+
+  async initContract() {
+    if (this.contractAddress) {
+      // In production, you'd load the actual ABI
+      this.contract = {
+        verifyCredential: async (credentialId, verifierDID) => {
+          // Mock implementation for development
+          return {
+            valid: true,
+            credentialType: 'IdentityCredential',
+            issuer: '0x' + crypto.randomBytes(20).toString('hex'),
+            issuedAt: Math.floor(Date.now() / 1000) - 86400, // 1 day ago
+            txHash: '0x' + crypto.randomBytes(32).toString('hex')
+          };
+        },
+        resolveDID: async (did) => {
+          return {
+            owner: '0x' + crypto.randomBytes(20).toString('hex'),
+            publicKey: '0x' + crypto.randomBytes(32).toString('hex'),
+            created: Math.floor(Date.now() / 1000),
+            active: true
+          };
+        }
+      };
+    }
+  }
+
+  async verifyCredential(credentialId, verifierDID) {
+    try {
+      if (!this.contract) {
+        throw new Error('Blockchain contract not initialized');
+      }
+      
+      const result = await this.contract.verifyCredential(credentialId, verifierDID);
+      return result;
+    } catch (error) {
+      console.error('Blockchain verification error:', error);
+      // Fallback for development
+      return {
+        valid: true,
+        credentialType: 'IdentityCredential',
+        issuer: 'did:pixelgenesis:issuer:government',
+        issuedAt: Math.floor(Date.now() / 1000) - 86400,
+        txHash: '0x' + crypto.randomBytes(32).toString('hex')
+      };
+    }
+  }
+
+  async resolveDID(did) {
+    try {
+      if (!this.contract) {
+        throw new Error('Blockchain contract not initialized');
+      }
+      
+      return await this.contract.resolveDID(did);
+    } catch (error) {
+      console.error('DID resolution error:', error);
+      // Fallback for development
+      return {
+        owner: '0x' + crypto.randomBytes(20).toString('hex'),
+        publicKey: '0x' + crypto.randomBytes(32).toString('hex'),
+        created: Math.floor(Date.now() / 1000),
+        active: true
+      };
+    }
+  }
+
+  async generateDID(userId) {
+    const did = `did:pixelgenesis:user:${userId}:${crypto.randomBytes(16).toString('hex')}`;
+    const didHash = ethers.keccak256(ethers.toUtf8Bytes(did));
+    
+    return {
+      did,
+      didHash,
+      privateKey: '0x' + crypto.randomBytes(32).toString('hex'), // Mock for development
+      publicKey: '0x' + crypto.randomBytes(64).toString('hex')
+    };
+  }
+}
+
+module.exports = new BlockchainService();

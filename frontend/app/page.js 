@@ -1,0 +1,58 @@
+'use client';
+import { useState, useEffect } from 'react';
+import VaultDashboard from '../components/VaultDashboard';
+import AuthComponent from '../components/AuthComponent';
+
+export default function Home() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
+
+  const checkAuthStatus = () => {
+    const token = localStorage.getItem('pixelgenesis_token');
+    const userData = localStorage.getItem('pixelgenesis_user');
+    
+    if (token && userData) {
+      setUser(JSON.parse(userData));
+      setIsAuthenticated(true);
+    }
+    setLoading(false);
+  };
+
+  const handleLogin = (userData, token) => {
+    localStorage.setItem('pixelgenesis_token', token);
+    localStorage.setItem('pixelgenesis_user', JSON.stringify(userData));
+    setUser(userData);
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('pixelgenesis_token');
+    localStorage.removeItem('pixelgenesis_user');
+    setUser(null);
+    setIsAuthenticated(false);
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-container">
+        <div className="loading-spinner"></div>
+        <p>Initializing PixelGenesis Vault...</p>
+      </div>
+    );
+  }
+
+  return (
+    <main>
+      {isAuthenticated ? (
+        <VaultDashboard user={user} onLogout={handleLogout} />
+      ) : (
+        <AuthComponent onLogin={handleLogin} />
+      )}
+    </main>
+  );
+}
